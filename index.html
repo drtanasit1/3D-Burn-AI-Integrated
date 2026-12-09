@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#103338">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-180.png">
+  <title>3D Burn AI — Integrated Workspace V0.6.2-F.2-Lite</title>
+  <script type="module" crossorigin src="./assets/case-2mjrbOiE.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/anatomy-case-afYzQ1h_.js">
+  <link rel="stylesheet" crossorigin href="./assets/case-B731lJRW.css">
+</head>
+<body data-stage="case">
+  <header>
+    <h1>3D Burn AI <span>— Integrated Workspace V0.6.2-F.2-Lite</span></h1>
+    <p class="notice">Research and Educational Prototype. Not validated or certified for clinical treatment decisions.</p>
+  </header>
+  <nav id="case-stages" aria-label="Case workflow">
+    <button data-stage-link="case" aria-current="step" aria-label="Case and Photos">Case</button>
+    <button data-stage-link="burn" aria-label="Burn Segmentation">Burn</button>
+    <button data-stage-link="anatomy" aria-label="3D Anatomy">3D Anatomy</button>
+    <button data-stage-link="review">Review</button>
+    <button data-stage-link="save" aria-label="Save Case stage">Save</button>
+    <button id="toggle-views" aria-controls="view-strip" aria-expanded="true">Views</button>
+    <small id="app-build" aria-label="Build F.2-Lite">F.2-Lite</small>
+  </nav>
+  <main>
+    <section class="privacy-bar" aria-label="Case and privacy">
+      <div class="controls">
+        <button id="save-session" class="primary" disabled>SAVE CASE</button>
+        <button id="resume-session">RESUME CASE</button>
+        <button id="new-case">NEW CASE</button>
+        <input id="session-file" type="file" accept=".burncase,application/octet-stream" hidden>
+      </div>
+      <div class="controls privacy-status">
+        <strong>Local Processing</strong>
+        <span id="offline" role="status"></span>
+        <span id="session-status" role="status"></span>
+        <button id="prepare-offline" disabled>Prepare Offline</button>
+        <button id="check-update" disabled>Check for Update</button>
+        <button id="apply-update" hidden>Apply Update</button><span id="update-status" role="status"></span>
+      </div>
+    </section>
+    <details id="install-guide">
+      <summary>Install on a smartphone</summary>
+      <p>Android Chrome: use the browser menu to install the app or add it to the Home screen. On iPhone Safari, use Share, Add to Home Screen, and Open as Web App if offered.</p>
+      <p>Open the installed app online once and wait for Offline Ready before disconnecting.</p>
+    </details>
+    <dialog id="case-dialog" aria-labelledby="case-dialog-title">
+      <h2 id="case-dialog-title">Unsaved Changes</h2>
+      <p id="case-dialog-message"></p>
+      <p>Session files contain sensitive image pixels and are unencrypted.</p>
+      <form method="dialog" class="controls">
+        <button value="save">Save Case</button>
+        <button id="discard-case" value="discard">Discard and Start New Case</button>
+        <button value="cancel" autofocus>Cancel</button>
+      </form>
+    </dialog>
+    <dialog id="view-dialog" aria-labelledby="view-dialog-title">
+      <h2 id="view-dialog-title">View Details</h2>
+      <form id="view-form" method="dialog">
+        <p>View ID <output id="view-id"></output></p>
+        <label>View name <input id="view-name" maxlength="60"></label>
+        <label>Orientation <select id="view-category"></select></label>
+        <p>Use patient-relative left and right. Horizontal oblique views are approximately 45 degrees. Leave unmeasured angles blank.</p>
+        <label>Anatomical region <input id="view-region" maxlength="80"></label>
+        <label>Camera azimuth (degrees) <input id="view-azimuth" type="number" min="-180" max="180" step="any" placeholder="Unknown"></label>
+        <label>Camera elevation (degrees) <input id="view-elevation" type="number" min="-90" max="90" step="any" placeholder="Unknown"></label>
+        <label>Orientation notes <textarea id="view-notes" maxlength="240" rows="2"></textarea></label>
+        <p id="view-form-error" role="alert"></p>
+        <div class="controls">
+          <button id="save-view-details" class="primary" value="save">Save Details</button>
+          <button value="cancel" formnovalidate>Cancel</button>
+          <button id="replace-view" type="button">Replace Photo</button>
+          <button id="remove-view" type="button">Remove View</button>
+        </div>
+      </form>
+    </dialog>
+    <div hidden>
+        <input id="file" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden>
+        <input id="replace-file" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden>
+        <input id="capture" type="file" accept="image/*" capture="environment" hidden>
+    </div>
+    <section class="case-views" aria-label="Case views">
+        <div class="case-view-actions">
+          <strong id="view-count" aria-label="View count">0/10</strong>
+          <button id="add-view" class="primary">Add View</button>
+          <button id="camera">Take Photo</button>
+          <button id="view-settings" data-image>View Details</button>
+          <button id="import-anatomy" data-image>Import Anatomy JSON</button>
+          <input id="anatomy-file" type="file" accept=".json,application/json" hidden>
+        </div>
+        <div id="view-strip" role="group" aria-label="Select a case view"></div>
+        <p id="case-message" role="status"></p>
+      </section>
+    <section class="workspace" aria-label="Burn segmentation">
+      <div class="viewbar">
+        <div class="controls views" role="group" aria-label="Workspace mode">
+          <button data-mode="annotation" aria-pressed="true">Annotation</button>
+          <button data-mode="result" aria-pressed="false">AI Result</button>
+          <button data-mode="compare" aria-pressed="false">Compare</button>
+        </div>
+        <span id="dimensions"></span>
+      </div>
+      <div class="workbench">
+        <div class="panes" id="panes" data-mode="annotation">
+          <figure id="photo-pane">
+            <figcaption id="photo-title">Physician Annotation</figcaption>
+            <div class="stage">
+              <canvas id="photo" aria-label="Physician annotation viewer"></canvas>
+              <p id="empty">Add a JPG or PNG view, or take a photo to begin.</p>
+            </div>
+          </figure>
+          <figure id="mask-pane" hidden>
+            <figcaption id="mask-title">AI Segmentation</figcaption>
+            <div class="stage"><canvas id="mask" aria-label="AI segmentation or mask viewer"></canvas></div>
+          </figure>
+        </div>
+        <div class="toolbar" aria-label="Viewer tools">
+          <div class="primary-sliders" role="group" aria-label="Primary sliders">
+            <div>
+              <label for="brush">Brush Size <output id="brush-value">24 px</output></label>
+              <input type="range" id="brush" min="1" max="160" value="24" data-image>
+            </div>
+            <div>
+              <label for="threshold">Confidence Threshold <output id="threshold-value">0.75</output></label>
+              <input type="range" id="threshold" min="0.50" max="0.95" step="0.01" value="0.75">
+            </div>
+            <div>
+              <label for="opacity">Overlay Opacity <output id="opacity-value">45%</output></label>
+              <input type="range" id="opacity" min="0" max="100" value="45" data-image>
+            </div>
+          </div>
+          <div class="view-actions">
+            <button id="fit" data-image>Fit View</button>
+            <button id="run-ai" class="primary" disabled>Run AI</button>
+            <div class="zoom-control">
+              <label for="zoom">Zoom <output id="zoom-value"></output></label>
+              <input type="range" id="zoom" min="0.25" max="8" step="0.05" value="1" data-image>
+            </div>
+            <button id="cancel-ai" hidden disabled>Cancel AI</button>
+          </div>
+          <fieldset id="annotation-tools" data-image aria-label="Annotation labels and tools">
+            <div id="labels" role="group" aria-label="Paint label"></div>
+            <div class="controls">
+              <button id="paint" aria-pressed="true">Paint</button>
+              <button id="eraser" aria-pressed="false">Eraser</button>
+              <button id="pan" aria-pressed="false">Pan</button>
+              <button id="undo">Undo</button>
+              <button id="redo">Redo</button>
+            </div>
+          </fieldset>
+          <section id="review-tools" hidden aria-label="Physician review">
+            <div class="controls">
+              <button id="enter-review" class="primary">Review &amp; Correct</button>
+              <button id="leave-review" hidden>Exit Correction Editing</button>
+              <button id="confirm-review" hidden>Confirm Physician Review</button>
+            </div>
+            <p id="review-status" role="status"></p>
+            <div id="review-palette" hidden>
+              <div id="review-labels" role="group" aria-label="Correction labels"></div>
+              <div class="controls">
+                <button id="review-remove" aria-pressed="false">Remove Correction</button>
+                <button id="review-pan" aria-pressed="false">Pan</button>
+                <button id="review-undo">Undo Correction</button>
+                <button id="review-redo">Redo Correction</button>
+                <button id="review-reset">Reset Corrections</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+      <div class="workspace-status">
+        <progress id="ai-progress" aria-label="AI processing progress" value="0" max="100" hidden></progress>
+        <p id="ai-status" role="status">Mark at least 8 processing pixels in each of two classes.</p>
+        <p id="status" role="status">Images are processed in this browser.</p>
+        <p id="warning" role="alert" hidden></p>
+      </div>
+    </section>
+    <section id="save-info" hidden>
+      <h2>Save Case</h2><p>Case files are unencrypted and contain the original image pixels and physician data.</p>
+      <p id="case-summary"></p><p id="save-feedback" role="status"></p>
+      <details id="exports">
+        <summary>Research &amp; Advanced Export</summary>
+        <p id="export-scope"></p>
+        <p>Exports may contain identifiable information. Exporting does not grant consent for research use.</p>
+        <div class="controls">
+          <button id="save-single-view" disabled>Legacy Single-View Case</button>
+          <button id="save-mask" data-image>Physician Mask</button>
+          <button id="save-overlay" data-image>Burn Overlay</button>
+          <button id="save-ai" disabled>AI Mask</button>
+          <button id="save-combined" disabled>Combined Mask</button>
+          <button id="save-reviewed" hidden>Reviewed Mask</button>
+          <button id="save-reviewed-overlay" hidden>Reviewed Overlay</button>
+          <button id="save-review-metadata" hidden>Burn Review Metadata</button>
+          <button id="save-anatomy">Anatomy JSON</button>
+        </div>
+      </details>
+    </section>
+    <section id="anatomy-host" hidden aria-label="Anatomy viewer and review">
+      <div id="burn-summary" hidden><output id="burn-review-summary"></output><button id="go-burn-review">Burn Review</button></div>
+      <iframe id="anatomy-frame" title="Anatomy editor and review" allow="camera 'none'"></iframe>
+    </section>
+    <div class="secondary">
+      <details id="ai-stats" hidden>
+        <summary id="ai-stats-title">2D image-area statistics (not %TBSA)</summary>
+        <p id="ai-coverage"></p>
+        <table>
+          <thead><tr><th scope="col">Pixel category</th><th scope="col">Pixels</th><th scope="col">Image area</th></tr></thead>
+          <tbody id="ai-counts"></tbody>
+        </table>
+        <p id="review-counts" hidden></p>
+        <table>
+          <thead><tr><th scope="col">Label</th><th scope="col">Combined mask</th><th scope="col">Final reviewed mask</th></tr></thead>
+          <tbody id="class-counts"></tbody>
+        </table>
+      </details>
+      <details id="advanced">
+        <summary>Additional views and settings</summary>
+        <div class="controls" role="group" aria-label="Additional image views">
+          <button data-view="original" aria-pressed="false">Original</button>
+          <button data-view="mask" aria-pressed="false">Physician Mask</button>
+          <button data-view="ai" aria-pressed="false" disabled>AI Prediction</button>
+          <button data-view="combined" aria-pressed="false" disabled>Combined Overlay</button>
+          <button data-view="reviewed" aria-pressed="false" hidden>Reviewed Overlay</button>
+          <button data-view="review-mask" aria-pressed="false" hidden>Reviewed Mask</button>
+          <button id="clear-ai" disabled>Clear AI Result</button>
+          <button id="reset" data-image>Reset Annotation</button>
+        </div>
+      </details>
+    </div>
+  </main>
+</body>
+</html>

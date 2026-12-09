@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#12363e">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/app-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-180.png">
+<meta name="referrer" content="no-referrer"><title>3D Burn Anatomy Lab V0.6.2-F.2-Lite</title>  <script type="module" crossorigin src="./assets/anatomy-CpOYlI-V.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/anatomy-case-afYzQ1h_.js">
+  <link rel="stylesheet" crossorigin href="./assets/anatomy-e23GkPpp.css">
+</head>
+<body class="embedded-anatomy">
+<header><h1>3D Burn Anatomy Lab <small>V0.6.2-F.2-Lite</small></h1><p>Research and Educational Prototype. Not validated or certified for clinical treatment decisions.</p></header>
+<nav id="progress" aria-label="Anatomy workflow progress">
+  <ol>
+    <li><button data-step-link="1" aria-current="step"><span>1</span> Photo</button></li>
+    <li><button data-step-link="2"><span>2</span> Anatomy</button></li>
+    <li><button data-step-link="3"><span>3</span> Review</button></li>
+  </ol>
+</nav>
+<main id="workflow" data-step="1">
+<h2 id="step-title" tabindex="-1">Step 1 - Photo</h2>
+<p id="step-instruction">Import or capture a photo, then select Next.</p>
+<div class="controls" id="photo-actions" data-show="1">
+<button id="import" class="primary">Import Photo</button><button id="camera">Capture Photo</button>
+<button id="new" disabled>NEW IMAGE</button>
+<input id="file" type="file" accept="image/jpeg,image/png" hidden><input id="capture" type="file" accept="image/*" capture="environment" hidden>
+<span id="offline" role="status">Downloading application assets</span>
+<button id="prepare-offline" disabled>Prepare Offline</button><button id="check-update" disabled>Check for Update</button><button id="apply-update" hidden>Apply Update</button>
+<span id="update-status" role="status"></span>
+</div>
+<dialog id="camera-dialog" aria-label="Camera capture"><video id="video" autoplay muted playsinline></video>
+<div class="controls"><button id="take">Take Photo</button><button id="cancel-camera">Cancel</button></div></dialog>
+<div id="compact-header" hidden>
+ <button id="compact-back" data-copy-action="step-back" aria-label="Back to Photo">Back</button>
+<div id="compact-tools" role="group" aria-label="Anatomy tools">
+ <button data-group="region" aria-controls="tool-region" aria-expanded="false">Region</button>
+ <button data-group="landmarks" aria-controls="tool-landmarks" aria-expanded="false">Landmarks</button>
+ <button data-group="view" aria-controls="tool-view" aria-expanded="false">View</button>
+ <div id="compact-direct"></div>
+</div>
+ <button id="compact-next" data-copy-action="step-next" class="primary" aria-label="Next to Review">Review</button>
+ <div id="compact-status"><output id="compact-tool-status" role="status"></output></div>
+ <nav aria-label="Viewer mode">
+  <button data-viewer="photo" aria-pressed="false">Photo</button>
+  <button data-viewer="compare" aria-pressed="true">Compare</button>
+  <button data-viewer="model" aria-pressed="false">3D Model</button>
+ </nav>
+</div>
+<div id="tool-panels" hidden>
+ <button id="tool-dismiss" aria-label="Close tool panel"></button>
+ <section id="tool-region" class="tool-panel" aria-label="Region tools" hidden></section>
+ <section id="tool-landmarks" class="tool-panel" aria-label="Landmark tools" hidden><button id="compact-skip" data-copy-action="step-skip">Skip Landmarks</button></section>
+ <section id="tool-view" class="tool-panel" aria-label="Viewer tools" hidden>
+  <div class="controls"><button id="model-fit">Fit Model</button><button data-model-zoom="+" aria-label="Zoom model in">3D +</button><button data-model-zoom="-" aria-label="Zoom model out">3D -</button></div>
+ </section>
+</div>
+<div id="workspace" data-show="1 2" data-viewer="compare">
+<section id="photo" aria-labelledby="photo-title">
+<div class="controls headline"><h2 id="photo-title">Photograph</h2><output id="dimensions"></output></div>
+<div class="controls tools" aria-label="Photo tools">
+<button id="fit" data-photo>Fit View</button><label class="inline" id="zoom-label">Photo zoom <input id="zoom" data-photo type="range" min="1" max="8" step=".05" value="1"><output id="zoom-value">100%</output></label>
+<button data-tool="pan" data-photo aria-pressed="true">Pan</button><button data-tool="add" data-photo data-show="2" aria-pressed="false">Place</button><button data-tool="move" data-photo data-show="2" aria-pressed="false">Move</button>
+</div>
+<label class="inline landmark-type" data-show="2">Landmark type <select id="landmark-type" data-photo></select></label>
+<div class="stage"><canvas id="image" aria-label="Photograph and landmarks"></canvas><p id="empty">Import or capture a photograph.</p></div>
+<div class="controls actions" data-show="2">
+<strong><output id="placed-count">0</output> placed</strong>
+<button id="landmark-undo" disabled>Undo Landmark</button><button id="landmark-redo" disabled>Redo Landmark</button><button id="landmark-delete" disabled>Delete Landmark</button></div>
+<p class="help" data-show="2">Place a numbered landmark, then match it on the mannequin. Use Move to drag a photo marker or edit its pixel coordinates below.</p>
+<div data-show="2">
+<p id="match-status" class="help" role="status"></p>
+<div class="controls">
+<button id="match-landmark" disabled>Match Selected Landmark</button><button id="unpair-landmark" disabled>Unpair</button>
+<button id="cancel-match" hidden>Cancel Match</button><button id="find-mannequin" hidden>Go to Mannequin</button>
+</div>
+</div>
+<details id="landmark-details" data-show="2"><summary>Physician landmarks <output id="landmark-count">0</output></summary>
+<p class="help" id="landmark-associations" aria-live="polite"></p>
+<div class="controls coords">
+<label>Landmark <select id="landmark-list" aria-label="Selected landmark"></select></label>
+<label>X <input id="point-x" type="number" step="any" min="0"></label>
+<label>Y <input id="point-y" type="number" step="any" min="0"></label>
+<button id="apply-coordinates" disabled>Apply Coordinates</button>
+</div></details>
+</section>
+<section id="body" data-show="2" aria-labelledby="body-title">
+<h2 id="body-title">Anatomical mannequin</h2>
+<button id="body-toggle" aria-controls="body-panel" aria-expanded="false">Show body selector</button>
+<div id="body-panel" data-expanded="false">
+<p class="help">Sides refer to the patient. Use the mannequin to find regions and confirm photograph orientation separately in Review.</p>
+<div id="body-3d" hidden>
+<div class="controls" aria-label="Mannequin mode">
+<button data-model-mode="navigate" aria-pressed="false">Rotate / Pan / Zoom</button>
+<button data-model-mode="region" aria-pressed="true">Select Body Region</button>
+<button data-model-mode="match" aria-pressed="false" disabled>Match Landmark</button>
+</div>
+<p class="help" id="model-match-status"></p>
+<div class="model-stage">
+<canvas id="body-model" tabindex="0" aria-label="Rotatable anatomical mannequin" aria-describedby="model-match-status model-help"></canvas>
+<div id="surface-markers" aria-hidden="true"></div>
+</div>
+<div class="model-presets" aria-label="Mannequin views"></div>
+<p class="help" id="model-help">Drag or use arrow keys to rotate. Pinch, scroll or use + and - to zoom. Drag with two fingers, the right mouse button or Shift to pan.</p>
+<p class="help" id="model-legend">Patient left is blue. Patient right is tan. Selected regions are green.</p>
+</div>
+<div id="body-fallback">
+<div class="controls"><button data-view="anterior" aria-pressed="true">Anterior</button><button data-view="posterior" aria-pressed="false">Posterior</button></div>
+<p id="fallback-status" class="help" role="status"></p>
+<svg id="body-diagram" viewBox="0 0 240 390" role="group" aria-label="Anterior body region diagram"></svg>
+</div>
+<div class="controls"><label class="inline" id="region-list-label">Region list <select id="region-list"></select></label><button id="toggle-region">Toggle Region</button></div>
+<output id="region-selection" aria-live="polite"></output>
+<div class="controls actions"><button id="region-undo" disabled>Undo Selection</button><button id="region-reset" disabled>Reset Selection</button></div>
+</div>
+</section>
+</div>
+<p id="status" role="status">Import a JPEG or PNG to begin.</p>
+<section id="review" aria-label="Review and confirm" data-show="3">
+<section id="anatomy-summary" aria-labelledby="anatomy-summary-heading">
+<h2 id="anatomy-summary-heading">Anatomy Summary</h2>
+<p id="review-photo"></p>
+<p id="review-regions"></p>
+<p id="review-pairs"></p>
+<p id="review-pending"></p>
+<p>Automatic anatomy suggestions are unavailable in Public Lite.</p>
+<button id="review-match" type="button" hidden>Open Pending Match</button>
+</section>
+<div id="fields"></div>
+<div class="controls" id="metadata-actions"><button id="review-metadata" type="button" disabled>Confirm Selected Fields</button></div>
+<p id="landmark-status"></p>
+<p id="pair-count"></p>
+<ul id="pair-review"></ul>
+<p id="review-suggestions"></p>
+<div class="controls review-actions">
+<button id="export" data-photo>Export JSON</button>
+</div>
+</section>
+</main>
+<footer id="step-navigation" aria-label="Workflow navigation"><div class="controls">
+<button id="step-back" hidden>Back</button><button id="step-skip" hidden>Skip</button>
+<button id="step-next" class="primary" disabled>Next</button>
+</div></footer></body></html>
